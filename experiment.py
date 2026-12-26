@@ -1,7 +1,8 @@
 """How much random exploration does it take to open up a filter bubble?
 
 Runs the model at several exploration levels with repeated seeds, then repeats a
-few levels with more and less picky users. Everything is saved in results/.
+few levels with more and less picky users, and compares recommenders that trust
+clicks quickly or slowly. Everything is saved in results/.
 """
 
 from concurrent.futures import ProcessPoolExecutor
@@ -18,6 +19,7 @@ from filter_bubble import FilterBubbleModel
 
 EXPLORATION = [0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0]
 PICKINESS = [0.05, 0.1, 0.2, 0.5]  # smaller is pickier; 0.1 is the default
+TRUST_AFTER = [1, 5, 10, 20]  # clicks needed before full personalization
 SEEDS = range(10)
 STEPS = 100
 LAST = 20  # results are averaged over the final steps
@@ -31,8 +33,10 @@ SHADES = {0.0: "#0e3d7e", 0.1: "#2370cd", 0.3: "#519ced", 1.0: "#84b9f3"}
 
 def run(setting):
     """Run one model and return its measurements at every step."""
-    exploration, seed, pickiness = setting
-    model = FilterBubbleModel(exploration=exploration, pickiness=pickiness, rng=seed)
+    exploration, seed, pickiness, trust_after = setting
+    model = FilterBubbleModel(
+        exploration=exploration, pickiness=pickiness, trust_after=trust_after, rng=seed
+    )
     for _ in range(STEPS):
         model.step()
     data = model.datacollector.get_model_vars_dataframe()
@@ -40,6 +44,7 @@ def run(setting):
     data.insert(0, "seed", seed)
     data.insert(0, "exploration", exploration)
     data.insert(0, "pickiness", pickiness)
+    data.insert(0, "trust_after", trust_after)
     return data
 
 
@@ -125,13 +130,17 @@ def main():
     """Run every setting and save the results."""
     RESULTS.mkdir(exist_ok=True)
     with ProcessPoolExecutor() as pool:
-        runs = pd.concat(pool.map(run, product(EXPLORATION, SEEDS, [0.1])))
-        picky = pd.concat(pool.map(run, product([0.0, 0.3], range(4), PICKINESS)))
+        runs = pd.concat(pool.map(run, product(EXPLORATION, SEEDS, [0.1], [1])))
+        picky = pd.concat(pool.map(run, product([0.0, 0.3], range(4), PICKINESS, [1])))
+        trust = pd.concat(pool.map(run, product([0.0], SEEDS, [0.1], TRUST_AFTER)))
     summary = summarize(runs, ["exploration"])
     by_pickiness = summarize(picky, ["pickiness", "exploration"])
     runs.round(5).to_csv(RESULTS / "runs.csv", index=False)
     save(summary, "summary.csv")
     save(by_pickiness, "pickiness.csv")
+    save(summarize(trust, ["trust_after"]), "trust.csv")
+    over_time = trust.groupby(["step", "trust_after"])["Exposure diversity"].mean()
+    over_time.unstack().round(4).to_csv(RESULTS / "trust_over_time.csv")
     plot(runs, summary)
 
 

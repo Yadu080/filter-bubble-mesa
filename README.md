@@ -12,7 +12,8 @@ recommender system and its users can trap each other in a filter bubble.
 Items and user tastes are points in a 2D "topic space". At each step, every user:
 
 1. **Sees** 10 items. The recommender favours items similar to the user's last 20
-   clicks. Some slots can be random instead (`exploration`).
+   clicks. Some slots can be random instead (`exploration`),
+   and it can wait for several clicks before fully trusting them (`trust_after`).
 2. **Clicks** one. Items closer to the user's taste are more likely to be clicked.
 3. **Changes** a little. Their taste moves 5% of the way towards the clicked item.
 
@@ -34,8 +35,8 @@ Averages over the last 20 of 100 steps, with 10 random seeds:
 
 | Random items | Exposure diversity | Click diversity | Mismatch |
 |---|---|---|---|
-| 0% | 0.10 | 0.05 | 0.083 |
-| 30% | 0.52 | 0.07 | 0.088 |
+| 0% | 0.10 | 0.05 | 0.082 |
+| 30% | 0.52 | 0.07 | 0.087 |
 | 100% | 1.00 | 0.36 | 0.216 |
 
 - **The bubble forms after one click.** This recommender trusts a single click fully, so
@@ -44,7 +45,22 @@ Averages over the last 20 of 100 steps, with 10 random seeds:
   feed is about 5 times more varied, but clicks hardly change: users skip most of the
   random items.
 - **This depends on the users.** For much less picky users (`pickiness=0.5`), the same
-  30% raises click diversity from 0.09 to 0.30. See `results/pickiness.csv`.
+  30% raises click diversity from 0.09 to 0.31. See `results/pickiness.csv`.
+
+### A recommender that builds trust
+
+One click could be accidental or out of curiosity. With `trust_after=10`, the first
+click personalizes one slot of ten, the second click two, and so on.
+
+| `trust_after` | Exposure at step 2 | At step 10 | At step 11 | At the end | Taste shift |
+|---|---|---|---|---|---|
+| 1 (default) | 0.09 | 0.10 | 0.10 | 0.10 | 0.135 |
+| 10 | 0.98 | 0.28 | 0.12 | 0.10 | 0.111 |
+| 20 | 1.00 | 0.84 | 0.77 | 0.10 | 0.111 |
+
+- **Caution delays the bubble but doesn't prevent it.** It ends up just as narrow.
+- **Tastes move about 18% less** when the recommender is cautious. Why is an open
+  question. See `results/trust.csv` and `results/trust_over_time.csv`.
 
 ## Limits
 
@@ -66,7 +82,7 @@ Interactive app:
 solara run app.py
 ```
 
-Tests, and the experiment (about a minute on 4 cores):
+Tests, and the experiment (about 90 seconds on 4 cores):
 
 ```bash
 pytest
