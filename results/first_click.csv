@@ -1,0 +1,4 @@
+first_click,trust_after=1,trust_after=10,gap,gap (std between seeds)
+best,0.0927,0.0976,-0.0049,0.0036
+normal,0.138,0.1145,0.0235,0.0108
+random,0.2857,0.124,0.1617,0.0153

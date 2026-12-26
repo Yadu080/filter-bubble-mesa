@@ -14,6 +14,8 @@ class FilterBubbleModel(Model):
     Items never act, so they are a plain array rather than Mesa agents.
     """
 
+    user_class = User  # subclasses can swap in users who behave differently
+
     def __init__(
         self,
         n_users=100,
@@ -61,7 +63,7 @@ class FilterBubbleModel(Model):
             self.items, slate_size, exploration, focus, bandwidth, trust_after, self.rng
         )
         for taste in self.rng.random((n_users, 2)):
-            User(self, taste)
+            self.user_class(self, taste)
 
         self.datacollector = DataCollector(
             model_reporters={

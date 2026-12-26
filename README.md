@@ -59,12 +59,31 @@ click personalizes one slot of ten, the second click two, and so on.
 | 20 | 1.00 | 0.84 | 0.77 | 0.10 | 0.111 |
 
 - **Caution delays the bubble but doesn't prevent it.** It ends up just as narrow.
-- **Tastes move about 18% less** when the recommender is cautious. Why is an open
-  question. See `results/trust.csv` and `results/trust_over_time.csv`.
+- **Tastes move about 18% less** when the recommender is cautious.
+
+See `results/trust.csv` and `results/trust_over_time.csv`.
+
+### Why do tastes move less?
+
+One explanation is the first click: a trusting recommender builds the bubble around it,
+so a poor first click keeps pulling the user's taste towards the wrong place. To test
+this, `first_click.py` controls the first click and measures the taste shift after
+100 steps (14 seeds):
+
+| First click | `trust_after=1` | `trust_after=10` | Gap |
+|---|---|---|---|
+| Best match for the user | 0.093 | 0.098 | -0.005 |
+| Normal | 0.138 | 0.115 | +0.024 |
+| Random item | 0.286 | 0.124 | +0.162 |
+
+With a perfect first click the gap disappears, and with a random one it grows about
+seven times. **Waiting for more clicks doesn't prevent the bubble, but it stops one bad
+first click from deciding where the bubble forms.**
 
 ## Limits
 
-- The settings are plausible guesses, not fitted to real data.
+- The settings are plausible guesses, not fitted to real data. The first-click test
+  uses only the default `drift` and `pickiness`.
 - Topics have only two dimensions, and the catalogue never changes.
 - Users don't influence each other, and always click something.
 
@@ -82,11 +101,12 @@ Interactive app:
 solara run app.py
 ```
 
-Tests, and the experiment (about 90 seconds on 4 cores):
+Tests, and the two experiments (a few minutes on 4 cores):
 
 ```bash
 pytest
 python experiment.py
+python first_click.py
 ```
 
 ## Code
