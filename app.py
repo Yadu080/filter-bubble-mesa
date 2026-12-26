@@ -24,6 +24,7 @@ def slider(label, value, low, high, step, kind="SliderFloat"):
 model_params = {
     "exploration": slider("Random items (share of slots)", 0.0, 0.0, 1.0, 0.05),
     "focus": slider("Recommender focus", 3.0, 0.0, 6.0, 0.5),
+    "trust_after": slider("Clicks before full trust", 1, 1, 20, 1, "SliderInt"),
     "drift": slider("Taste drift per click", 0.05, 0.0, 0.3, 0.01),
     "n_users": slider("Users", 50, 10, 150, 10, "SliderInt"),
     "rng": {"type": "InputText", "label": "Random seed", "value": 42},

@@ -54,7 +54,23 @@ def test_slate_can_cover_the_whole_catalogue():
     assert sorted(model.recommender.recommend([0])) == list(range(10))
 
 
-@pytest.mark.parametrize("bad", [{"exploration": 1.1}, {"slate_size": 1}])
+def test_personalization_grows_with_clicks():
+    model = FilterBubbleModel(n_users=1, trust_after=10, rng=4)
+    recommender = model.recommender
+
+    def average_similarity(n_clicks):
+        """Average similarity between the clicked item and the slates shown."""
+        slates = [recommender.recommend([0] * n_clicks) for _ in range(200)]
+        return recommender.similarity[0, np.concatenate(slates)].mean()
+
+    few, some, many = (average_similarity(n) for n in (1, 5, 10))
+    assert few < some < many
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"exploration": 1.1}, {"slate_size": 1}, {"trust_after": 0}, {"trust_after": 21}],
+)
 def test_invalid_settings_are_rejected(bad):
     with pytest.raises(ValueError):
         FilterBubbleModel(**bad)

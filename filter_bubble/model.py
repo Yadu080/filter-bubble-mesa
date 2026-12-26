@@ -25,6 +25,7 @@ class FilterBubbleModel(Model):
         pickiness=0.1,
         bandwidth=0.15,
         memory=20,
+        trust_after=1,
         rng=None,
     ):
         """Create the model.
@@ -39,6 +40,7 @@ class FilterBubbleModel(Model):
             pickiness: Smaller values make users stick closer to their taste.
             bandwidth: Distance over which two items count as similar.
             memory: Number of recent clicks the recommender uses per user.
+            trust_after: Clicks the recommender needs before it fully trusts them.
             rng: Random seed or generator, for reproducible runs.
         """
         super().__init__(rng=rng)
@@ -46,6 +48,8 @@ class FilterBubbleModel(Model):
             raise ValueError("exploration must be between 0 and 1")
         if not 2 <= slate_size <= n_items:
             raise ValueError("slate_size must be between 2 and n_items")
+        if not 1 <= trust_after <= memory:
+            raise ValueError("trust_after must be between 1 and memory")
 
         self.drift = drift
         self.pickiness = pickiness
@@ -54,7 +58,7 @@ class FilterBubbleModel(Model):
         self.items = self.rng.random((n_items, 2))
         self.catalogue_spread = spread(self.items)
         self.recommender = Recommender(
-            self.items, slate_size, exploration, focus, bandwidth, self.rng
+            self.items, slate_size, exploration, focus, bandwidth, trust_after, self.rng
         )
         for taste in self.rng.random((n_users, 2)):
             User(self, taste)
