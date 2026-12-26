@@ -67,9 +67,31 @@ def test_personalization_grows_with_clicks():
     assert few < some < many
 
 
+def test_popularity_favours_items_others_clicked():
+    def times_shown(popularity):
+        """Count how often an item clicked by others is shown."""
+        model = FilterBubbleModel(n_users=1, focus=0, popularity=popularity, rng=5)
+        for _ in range(50):
+            model.recommender.record_click(7)
+        return sum(7 in model.recommender.recommend([0]) for _ in range(200))
+
+    assert times_shown(5) > 5 * times_shown(0)
+
+
+def test_model_records_every_click():
+    model = run(10, n_users=30)
+    assert model.recommender.click_counts.sum() == 300
+
+
 @pytest.mark.parametrize(
     "bad",
-    [{"exploration": 1.1}, {"slate_size": 1}, {"trust_after": 0}, {"trust_after": 21}],
+    [
+        {"exploration": 1.1},
+        {"slate_size": 1},
+        {"trust_after": 0},
+        {"trust_after": 21},
+        {"popularity": -1},
+    ],
 )
 def test_invalid_settings_are_rejected(bad):
     with pytest.raises(ValueError):

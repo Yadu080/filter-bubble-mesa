@@ -1,0 +1,5 @@
+popularity,Exposure diversity (mean),Exposure diversity (std),Mismatch (mean),Mismatch (std),Taste shift (mean),Taste shift (std),Clicks on top 20 (mean),Clicks on top 20 (std),Taste variety kept (mean),Taste variety kept (std)
+0,0.0964,0.0039,0.0824,0.0018,0.1351,0.0091,0.1465,0.0052,0.7329,0.0483
+1,0.0833,0.0069,0.0756,0.0039,0.1465,0.0109,0.2397,0.0154,0.6651,0.0726
+3,0.0769,0.0076,0.0721,0.0049,0.1517,0.014,0.3064,0.0235,0.638,0.0728
+10,0.071,0.0064,0.0691,0.0043,0.1599,0.0159,0.4037,0.0468,0.6353,0.0625

@@ -1,4 +1,4 @@
-"""A content-based recommender that learns only from clicks."""
+"""A recommender that learns only from clicks."""
 
 import numpy as np
 
@@ -12,7 +12,15 @@ class Recommender:
     """
 
     def __init__(
-        self, items, slate_size, exploration, focus, bandwidth, trust_after, rng
+        self,
+        items,
+        slate_size,
+        exploration,
+        focus,
+        bandwidth,
+        trust_after,
+        popularity,
+        rng,
     ):
         """Create a recommender.
 
@@ -24,6 +32,8 @@ class Recommender:
             focus: How strongly similar items are favoured. 0 ignores similarity.
             bandwidth: Distance over which two items count as similar.
             trust_after: Clicks needed before every slot can be personalized.
+            popularity: How strongly items clicked by all users are favoured.
+                0 uses only the user's own clicks.
             rng: NumPy random generator, shared with the model.
         """
         self.items = items
@@ -31,6 +41,8 @@ class Recommender:
         self.exploration = exploration
         self.focus = focus
         self.trust_after = trust_after
+        self.popularity = popularity
+        self.click_counts = np.zeros(len(items))
         self.rng = rng
 
         distance = np.linalg.norm(items[:, None] - items[None, :], axis=2)
@@ -42,6 +54,16 @@ class Recommender:
             return np.ones(len(self.items))
         return self.similarity[list(clicks)].mean(axis=0)
 
+    def record_click(self, item):
+        """Remember a click by any user."""
+        self.click_counts[item] += 1
+
+    def popularity_boost(self):
+        """Return how much each item's chances grow because others clicked it."""
+        if not self.click_counts.any():
+            return np.ones(len(self.items))
+        return 1 + self.popularity * self.click_counts / self.click_counts.mean()
+
     def recommend(self, clicks):
         """Return the indices of the distinct items to show."""
         # A few clicks could be accidents, so trust grows with each one.
@@ -51,7 +73,7 @@ class Recommender:
         n_random = self.slate_size - n_personal
 
         # The tiny constant keeps every probability above zero.
-        weights = self.scores(clicks) ** self.focus + 1e-12
+        weights = self.scores(clicks) ** self.focus * self.popularity_boost() + 1e-12
         personal = self.rng.choice(
             len(self.items), n_personal, replace=False, p=weights / weights.sum()
         )

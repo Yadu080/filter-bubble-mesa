@@ -30,6 +30,7 @@ class User(Agent):
 
         self.mismatch = self.distances([choice])[0]
         self.clicks.append(choice)
+        self.model.recommender.record_click(choice)
         self.taste += self.model.drift * (self.model.items[choice] - self.taste)
 
     def choose(self, slate):
